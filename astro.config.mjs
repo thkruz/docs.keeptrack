@@ -108,6 +108,11 @@ export default defineConfig({
         directory: 'dev-plugins'
       }
     }, {
+      label: 'Building Plugins',
+      autogenerate: {
+        directory: 'plugin-development'
+      }
+    }, {
       label: 'Contributing',
       items: [{
         label: 'Contributing',

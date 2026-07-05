@@ -1,0 +1,95 @@
+---
+title: Getting Started with Plugins
+description: Build, develop, and publish a third-party KeepTrack plugin.
+sidebar:
+  order: 1
+---
+
+KeepTrack is built from dozens of standalone plugins, and you can write your own.
+A plugin lives in its own git repository and is installed into a self-hosted
+KeepTrack by URL, similar to ComfyUI custom nodes.
+
+## The plugin CLI
+
+Everything runs through one command inside a KeepTrack checkout:
+
+```bash
+npm run plugin -- <command>
+```
+
+| Command | What it does |
+| --- | --- |
+| `create <name>` | Scaffold a new plugin skeleton |
+| `dev <name>` | Boot the app with only your plugin, live-reload |
+| `test <name>` | Run your plugin's unit tests |
+| `doctor <name>` | Validate schema, collisions, and locales |
+| `add <git-url>` | Install a plugin from a repo |
+| `remove <name>` | Uninstall a plugin |
+| `update [name]` | Update one or all plugins |
+| `list` | List installed plugins and compatibility |
+
+## Create your first plugin
+
+```bash
+git clone https://github.com/thkruz/keeptrack.space
+cd keeptrack.space
+npm install
+npm run plugin -- create
+```
+
+`create` is interactive: it asks for a name, a starter **kind**, a description,
+and an author. Pass flags to skip the prompts (`create my-plugin --kind overlay
+--yes`).
+
+Two starter kinds:
+
+- **Menu** — a drawer icon that opens a side menu. Best for feature UIs.
+- **Overlay/toggle** — a drawer icon that toggles something on/off (like the
+  built-in Night mode). Best for layers and on/off features.
+
+Either way you get `src/plugins-external/keeptrack-plugin-<name>/` with a working
+plugin class, a `keeptrack-plugin.json` manifest, all 12 locale files, a bundled
+icon, a unit test, and a CI workflow.
+
+## Develop with live reload
+
+```bash
+npm run plugin -- dev MyPluginPlugin
+```
+
+This boots KeepTrack in a browser with **only your plugin** enabled (plus its
+declared dependencies), pipes browser console output to your terminal, and
+re-opens your plugin's menu after every rebuild. Edit a file and it reloads
+automatically. Add `--catalog` to load the satellite catalog, `--full` to boot
+the normal plugin set, or `--headless` for CI.
+
+## Validate
+
+```bash
+npm run plugin -- doctor MyPluginPlugin
+```
+
+Doctor checks the manifest schema, verifies your entry exports the right class,
+confirms `configKey` doesn't collide with a built-in, checks engine
+compatibility, and reports locale completeness across all 12 languages.
+
+## Publish
+
+Your plugin folder is its own git repo. Push it to GitHub:
+
+```bash
+cd src/plugins-external/keeptrack-plugin-my-plugin
+git remote add origin https://github.com/YOU/keeptrack-plugin-my-plugin
+git push -u origin main
+```
+
+Others install it with `npm run plugin -- add <your-url>`.
+
+## The two hard rules
+
+1. Your entry file must have a **named export** matching `className` in
+   `keeptrack-plugin.json`.
+2. Your class's `readonly id` must **equal** its `configKey`.
+
+Next: the [package format](/plugin-development/package-format/) and the
+[stable API surface](/plugin-development/stable-api/).

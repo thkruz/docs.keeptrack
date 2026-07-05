@@ -1,0 +1,73 @@
+---
+title: Stable API Surface
+description: What a third-party plugin can rely on across a major version.
+sidebar:
+  order: 3
+---
+
+External plugins compile against the full KeepTrack engine source, so
+technically you can import anything. This page defines the **stable subset** —
+the API we treat as a contract. It breaks only on a major version bump;
+everything else may change on any minor release, so pin your `engine` range
+accordingly.
+
+## The base class
+
+Extend `KeepTrackPlugin` from `@app/engine/plugins/base-plugin`. Provide a
+`readonly id` matching your `configKey`. Lifecycle:
+
+1. constructor
+2. `init()` — registers listeners (called by the host)
+3. `uiManagerInit` event fires — your icons/menus are injected
+4. `uiManagerFinal` event fires — bind DOM handlers here
+
+## Capability getters
+
+Implement any of these on your plugin class; the base class detects and wires
+them up:
+
+| Getter | Adds |
+| --- | --- |
+| `getBottomIconConfig()` | A drawer/bottom icon |
+| `getSideMenuConfig()` | A side menu (use the `kt-ui-v13` card style) |
+| `getSecondaryMenuConfig()` | A settings sub-panel |
+| `getContextMenuConfig()` | Right-click menu items |
+| `getHelpConfig()` | A help panel |
+| `getKeyboardShortcuts()` | Keyboard shortcuts |
+| `getCommandPaletteCommands()` | Command palette entries |
+| `getSettingsContribution()` | Rows in the Settings menu |
+
+Import their interfaces from `@app/engine/plugins/core/plugin-capabilities`.
+
+## Global API
+
+`window.keepTrackApi` (import `keepTrackApi` from `@app/keepTrackApi`) is the
+blessed runtime surface:
+
+- `toast()`, `analytics.track()`
+- **EventBus**: `on / once / emit / emitAsync / unregister`, `events`
+- **PluginRegistry**: `getPlugin(class)`, `checkIfLoaded(id)`, `getPluginList()`
+- **ServiceLocator getters**: `getSoundManager`, `getRenderer`, `getScene`,
+  `getCatalogManager`, `getSensorManager`, `getUiManager`, `getInputManager`,
+  `getGroupsManager`, `getTimeManager`, `getOrbitManager`,
+  `getColorSchemeManager`, `getDotsManager`, `getLineManager`, `getMainCamera`,
+  `getMeshManager`
+- Save utils: `saveCsv`, `saveXlsx`, `copyTsvToClipboard`
+
+## EventBus and ServiceLocator
+
+`EventBus` (`@app/engine/events/event-bus`) with the typed `EventBusEvent` enum
+is the primary way to hook lifecycle and app events. `ServiceLocator`
+(`@app/engine/core/service-locator`) resolves engine singletons. Both are stable.
+
+## Localization
+
+Use `t7e('plugins.<YourConfigKey>.<key>')` from `@app/locales/keys` and ship the
+matching `plugins.<configKey>.*` entries in your locale files.
+
+## Versioning policy
+
+The stable subset above breaks only on a **major** KeepTrack release. Deep
+imports outside this subset may break on any minor. If you rely on internals,
+pin a tight `engine` range and run your CI against it — the scaffolded workflow
+does exactly that.

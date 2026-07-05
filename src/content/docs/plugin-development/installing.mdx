@@ -1,0 +1,80 @@
+---
+title: Installing Plugins
+description: Install, update, and share third-party plugins.
+sidebar:
+  order: 4
+---
+
+Installing a plugin clones it into your KeepTrack checkout and compiles it into
+the build. This means installing requires a **self-hosted** KeepTrack — the
+hosted keeptrack.space cannot load arbitrary plugins at runtime.
+
+## Install
+
+```bash
+npm run plugin -- add https://github.com/someone/keeptrack-plugin-foo
+npm run build        # or restart `npm start`
+```
+
+Pin a branch, tag, or commit with `--ref`:
+
+```bash
+npm run plugin -- add https://github.com/someone/keeptrack-plugin-foo --ref v1.2.0
+```
+
+The installer validates the manifest, checks for `configKey` collisions with
+built-in plugins, verifies engine compatibility, and regenerates the plugin
+wiring and locales.
+
+:::caution
+Installing a plugin runs third-party code in your build and ships it in your
+bundle — the same trust model as ComfyUI custom nodes. Only install plugins you
+trust.
+:::
+
+## Manage
+
+```bash
+npm run plugin -- list              # installed plugins + compatibility
+npm run plugin -- update foo        # update one (or all, with no name)
+npm run plugin -- remove foo        # uninstall
+```
+
+## In-app Plugin Manager
+
+KeepTrack ships a **Plugin Manager** menu (under Settings) with three tabs:
+
+- **Installed** — toggle built-in plugins on/off (persisted; takes effect after
+  reload) and see installed external plugins with their version, a compatibility
+  badge, and a link to their source.
+- **Browse** — a gallery of plugins from the registry. When you run the dev
+  server, an **Install** button installs a plugin in one click (it clones,
+  wires, and the watch build reloads the app). On static hosting the button
+  becomes **Copy install command** instead.
+- **Develop** — an in-app explainer with copyable `create` / `dev` commands and
+  a link to this guide.
+
+### One-click install (dev server only)
+
+The one-click **Install** button posts to a `/__plugin/install` endpoint that
+only exists in the local dev server. It is guarded by a localhost bind, a
+same-origin check, and an https-only repository allowlist. It still runs
+third-party code in your build, so treat it like any dependency you add. On
+production static hosting the endpoint is absent and the Manager falls back to
+copying the CLI command.
+
+## Reproducible plugin sets
+
+Your installed set is captured by two committed files at the repo root:
+
+- `external-plugins.json` — the lockfile (URLs + pinned commits).
+- `src/plugins/plugin-manifest.external.generated.ts` — the generated wiring.
+
+The plugin clones themselves are gitignored. A fresh checkout of your fork
+restores its exact plugin set with:
+
+```bash
+npm run plugin -- restore
+```
+
+This also runs automatically during `prebuild` and `npm start`.

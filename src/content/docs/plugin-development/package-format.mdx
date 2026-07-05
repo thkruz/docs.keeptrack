@@ -1,0 +1,105 @@
+---
+title: Package Format
+description: The keeptrack-plugin.json manifest and repository layout.
+sidebar:
+  order: 2
+---
+
+Every plugin repository has a `keeptrack-plugin.json` at its root. It is plain
+JSON (no code execution) so it can be validated before anything is compiled.
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/thkruz/keeptrack.space/main/schemas/keeptrack-plugin.schema.json",
+  "formatVersion": 1,
+  "name": "keeptrack-plugin-aurora",
+  "version": "1.2.0",
+  "description": "Aurora oval overlay",
+  "author": "Jane Doe",
+  "repository": "https://github.com/janedoe/keeptrack-plugin-aurora",
+  "engine": ">=13.0.0 <14.0.0",
+  "plugins": [
+    {
+      "configKey": "AuroraPlugin",
+      "className": "AuroraPlugin",
+      "entry": "src/aurora-plugin.ts",
+      "defaultConfig": { "enabled": true, "order": 500 },
+      "dependencies": []
+    }
+  ],
+  "localesDir": "locales"
+}
+```
+
+## Fields
+
+| Field | Meaning |
+| --- | --- |
+| `formatVersion` | Manifest format. Currently `1`. |
+| `name` | kebab-case package name; must equal the install directory. |
+| `version` | Your plugin's own semver. |
+| `engine` | semver range of compatible KeepTrack versions. Checked on install. |
+| `plugins[]` | One or more plugin classes (a repo may ship several). |
+| `plugins[].configKey` | Unique key; **must equal** the class's `readonly id`. |
+| `plugins[].className` | **Named export** of `entry` to instantiate. |
+| `plugins[].entry` | Repo-relative path to the entry module. |
+| `plugins[].defaultConfig` | `{ enabled, order?, hideBottomIcon? }`. |
+| `plugins[].dependencies` | configKeys of built-in plugins you need at boot. |
+| `localesDir` | Folder of `{lang}.src.json` files (conventionally `locales`). |
+
+## Engine compatibility
+
+On `add`/`update`, KeepTrack checks `semver.satisfies(hostVersion, engine)`:
+
+- **Satisfied** → installs cleanly.
+- **Same major, outside range** → warns, installs anyway.
+- **Different major** → refuses unless you pass `--force`.
+
+Pin a range that matches the KeepTrack majors you have tested against, e.g.
+`>=13.0.0 <14.0.0`.
+
+## Repository layout
+
+```
+keeptrack-plugin-aurora/
+├── keeptrack-plugin.json
+├── package.json
+├── tsconfig.json          # IDE intellisense against a KeepTrack checkout
+├── src/
+│   └── aurora-plugin.ts    # exports class AuroraPlugin
+├── locales/
+│   └── en.src.json … (12 languages)
+└── __tests__/
+    └── aurora-plugin.test.ts
+```
+
+## Constraints (important)
+
+These keep your plugin forward-compatible with a future runtime loader:
+
+- The entry must **named-export** the class as `className`, and the class `id`
+  must equal `configKey`.
+- Import only relative paths, the `@app` / `@engine` / `@ootk` aliases, and npm
+  packages the host already provides. Do not depend on build-time codegen inside
+  your repo.
+- `defaultConfig` must be pure JSON.
+- Web workers are not supported in `formatVersion: 1`.
+
+## Locales
+
+Locale files are nested under `plugins.<configKey>`:
+
+```json
+{
+  "plugins": {
+    "AuroraPlugin": {
+      "bottomIconLabel": "Aurora",
+      "title": "Aurora Overlay"
+    }
+  }
+}
+```
+
+The host merges them automatically on install and regenerates the typed key
+union. Provide all 12 languages (`cs de en es fr it ja ko pl ru uk zh`); `doctor`
+reports any gaps.
