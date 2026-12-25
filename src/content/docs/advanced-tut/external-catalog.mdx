@@ -18,13 +18,31 @@ You can load an external TLE file by adding a `tle` parameter to the KeepTrack.S
 3. If the TLE URL contains special characters, wrap it in quotes `""`
 </Steps>
 
-### Example: Loading Brightest Satellites
+### Example: Loading Your Own File
 
-To load a catalog of the brightest satellites:
+Replace the placeholder address with the address of your own file:
 
 ```
-https://keeptrack.space/app/?tle=https://api.keeptrack.space/v1/static/brightest/txt
+https://keeptrack.space/app/?tle=https://example.com/my-satellites.txt
 ```
+
+The file must be plain text in one of these formats:
+
+- **Two-line (2LE):** lines 1 and 2 for each satellite.
+- **Three-line (3LE):** a name line, then lines 1 and 2 for each satellite.
+- **CSV:** general perturbations (GP) data with a header row, as CelesTrak provides with `FORMAT=csv`.
+
+For example, a three-line file looks like this:
+
+```
+ISS (ZARYA)
+1 25544U 98067A   08264.51782528 -.00002182  00000-0 -11606-4 0  2927
+2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.72125391563537
+```
+
+<Aside type="caution">
+  Your browser downloads the file directly, so the server hosting it must use HTTPS and allow requests from other websites (CORS). If it doesn't, the catalog won't load.
+</Aside>
 
 ### Example: Loading with Special Characters
 
